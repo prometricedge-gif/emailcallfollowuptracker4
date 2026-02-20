@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Branch Follow-up Pro · Auto Aging</title>
+    <!-- SheetJS for Excel support -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* ----------------------------------------------
+           DARK MODE STYLES (identical to your working version)
+        ------------------------------------------------ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #0a0c10;
+            color: #e5e9f0;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* top bar */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            gap: 16px;
+        }
+
+        .title-section h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #a5b4fc, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .title-section .badge {
+            background: #1e293b;
+            color: #94a3b8;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-top: 6px;
+            border: 1px solid #334155;
+        }
+
+        .online-status {
+            background: #0f172a;
+            padding: 10px 20px;
+            border-radius: 60px;
+            border: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            background: #4ade80;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            box-shadow: 0 0 8px #4ade80;
+        }
+
+        .offline-dot {
+            width: 10px;
+            height: 10px;
+            background: #64748b;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 40px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            border: 1px solid #475569;
+        }
+
+        .team-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+            background: #0f172a;
+            padding: 20px 24px;
+            border-radius: 48px;
+            margin-bottom: 36px;
+            border: 1px solid #2d3a4e;
+        }
+
+        .team-member {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1a2538;
+            padding: 6px 16px 6px 10px;
+            border-radius: 40px;
+            border: 1px solid #334155;
+        }
+
+        .member-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .member-role {
+            font-size: 0.7rem;
+            background: #2d3b52;
+            padding: 2px 8px;
+            border-radius: 30px;
+            color: #b9c7dd;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            padding: 20px 18px;
+            border-radius: 28px;
+            box-shadow: 0 10px 25px -8px rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .stat-card .label {
+            color: #9ca3af;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-card .value {
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        /* ----- UPLOAD/DOWNLOAD BUTTONS ----- */
+        .action-bar {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 30px 0 20px;
+            justify-content: flex-end;
+        }
+
+        .file-btn {
+            background: #1e2a3a;
+            border: 1px solid #3a4b62;
+            color: #ccddf8;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-btn:hover {
+            background: #2d4058;
+            border-color: #5b7bb5;
+        }
+
+        .file-btn.upload {
+            background: #1e3a3a;
+            border-color: #2a7a5c;
+        }
+
+        .file-btn.upload:hover {
+            background: #1f4f4f;
+        }
+
+        .file-btn.delete-multi {
+            background: #3f1e2e;
+            border-color: #b91c1c;
+            color: #fca5a5;
+        }
+
+        .file-btn.delete-multi:hover {
+            background: #5f2e3e;
+        }
+
+        /* table toolbar */
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 40px 0 20px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .table-title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .column-manager {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .col-btn {
+            background: #1e2a3a;
+            border: 1px solid #3a4b62;
+            color: #ccddf8;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .col-btn:hover {
+            background: #2d4058;
+            border-color: #5b7bb5;
+        }
+
+        .col-btn.delete-mode {
+            background: #3f1e2e;
+            border-color: #b91c1c;
+            color: #fca5a5;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 24px;
+            border: 1px solid #262f3f;
+            background: #0e121b;
+            margin-bottom: 10px;
+            box-shadow: 0 20px 35px -10px black;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1400px;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background: #1a2538;
+            color: #bdd3ff;
+            font-weight: 600;
+            padding: 18px 12px;
+            white-space: nowrap;
+            text-align: left;
+            border-bottom: 2px solid #31415a;
+            position: relative;
+            user-select: none;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #232e3f;
+            color: #cfdfff;
+        }
+
+        tr:hover td {
+            background: #1b2437;
+        }
+
+        /* Checkbox column */
+        .checkbox-cell {
+            width: 40px;
+            text-align: center;
+        }
+        
+        .checkbox-cell input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #5b7bb5;
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            background: none;
+            border: 1px solid #415570;
+            color: #cbd5e1;
+            border-radius: 30px;
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: #2e405b;
+            color: white;
+        }
+
+        .icon-btn.danger {
+            border-color: #aa3e3e;
+            color: #fbb5b5;
+        }
+        .icon-btn.danger:hover {
+            background: #632b2b;
+            color: white;
+        }
+
+        .icon-btn.success {
+            border-color: #2e8b57;
+            color: #a5f0c5;
+        }
+        .icon-btn.success:hover {
+            background: #1e563a;
+        }
+
+        .delete-col-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            background: #991b1b;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 12px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        th:hover .delete-col-btn {
+            display: flex;
+        }
+
+        .add-row-btn {
+            margin: 10px 0 30px;
+            background: #1e2a3a;
+            border: 1px dashed #5875a4;
+            color: #b7d0ff;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            width: fit-content;
+            transition: 0.2s;
+        }
+
+        .add-row-btn:hover {
+            background: #25364f;
+            border-color: #7e9ed6;
+        }
+
+        .footer-note {
+            text-align: right;
+            color: #55657b;
+            font-size: 0.8rem;
+            margin-top: 30px;
+            border-top: 1px solid #202a38;
+            padding-top: 20px;
+        }
+
+        .status-badge {
+            background: #2a3a4e;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            width: fit-content;
+        }
+
+        .resolved {
+            background: #0f3b2a;
+            color: #8cffc3;
+        }
+
+        .pending {
+            background: #5b3c1a;
+            color: #ffe08c;
+        }
+
+        /* Highlight for aged issues */
+        .critical-age {
+            background: rgba(185, 28, 28, 0.2) !important;
+            border-left: 3px solid #b91c1c;
+        }
+
+        .warning-age {
+            background: rgba(245, 158, 11, 0.1) !important;
+            border-left: 3px solid #f59e0b;
+        }
+
+        /* ---------- MODAL STYLES ---------- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #1a2538;
+            border: 1px solid #3a4b62;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            box-shadow: 0 25px 50px -12px black;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .modal-header h2 {
+            color: #bdd3ff;
+            font-size: 1.8rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 2rem;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+
+        .modal-close:hover {
+            color: white;
+        }
+
+        .modal-form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .modal-form .full-width {
+            grid-column: span 2;
+        }
+
+        .form-field {
+            margin-bottom: 5px;
+        }
+
+        .form-field label {
+            display: block;
+            margin-bottom: 8px;
+            color: #9ca3af;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-field input,
+        .form-field select,
+        .form-field textarea {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .form-field input:focus,
+        .form-field select:focus,
+        .form-field textarea:focus {
+            outline: none;
+            border-color: #5b7bb5;
+        }
+
+        .form-field textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .modal-actions {
+            grid-column: span 2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #334155;
+        }
+
+        .modal-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .modal-btn.save {
+            background: #2e8b57;
+            color: white;
+        }
+
+        .modal-btn.save:hover {
+            background: #3ca36b;
+        }
+
+        .modal-btn.cancel {
+            background: #4a5568;
+            color: white;
+        }
+
+        .modal-btn.cancel:hover {
+            background: #5f6b80;
+        }
+
+        .select-all-bar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #1a2538;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ========== TOP BAR ========= -->
+    <div class="top-bar">
+        <div class="title-section">
+            <h1>📋 Branch Follow-up Pro</h1>
+            <div class="badge">Auto Aging + Modal Add/Edit + Multi-Delete</div>
+        </div>
+        <div class="online-status" id="onlineStatusBox">
+            <!-- filled by js -->
+        </div>
+    </div>
+
+    <!-- team members row (dynamic) -->
+    <div class="team-grid" id="teamContainer"></div>
+
+    <!-- stats cards -->
+    <div class="stats-grid">
+        <div class="stat-card"><span class="label">📧 Total Email Issues</span><span class="value" id="statEmail">0</span></div>
+        <div class="stat-card"><span class="label">📞 Total Call Issues</span><span class="value" id="statCall">0</span></div>
+        <div class="stat-card"><span class="label">⏳ Pending</span><span class="value" id="statPending">0</span></div>
+        <div class="stat-card"><span class="label">✅ Resolved</span><span class="value" id="statResolved">0</span></div>
+        <div class="stat-card"><span class="label">📊 Avg Days</span><span class="value" id="statAvg">0</span></div>
+        <div class="stat-card"><span class="label">⚠️ Critical (5+ d)</span><span class="value" id="statCritical">0</span></div>
+    </div>
+
+    <!-- ========== UPLOAD / DOWNLOAD BUTTONS ========= -->
+    <div class="action-bar">
+        <button class="file-btn upload" id="uploadBtn">📤 Upload Excel/CSV</button>
+        <button class="file-btn" id="downloadEmailBtn">📧 Download Email Excel</button>
+        <button class="file-btn" id="downloadCallBtn">📞 Download Call Excel</button>
+    </div>
+
+    <!-- ========== EMAIL SECTION ========= -->
+    <div class="table-toolbar">
+        <div class="table-title">
+            📧 Email Follow-ups
+            <button class="file-btn delete-multi" id="deleteEmailMultiBtn" style="margin-left: 15px;">🗑️ Delete Selected</button>
+        </div>
+        <div class="column-manager">
+            <button class="col-btn" id="addEmailColBtn">➕ Add column</button>
+            <button class="col-btn delete-mode" id="toggleDeleteEmailBtn">🗑️ Delete mode (off)</button>
+        </div>
+    </div>
+    <div class="select-all-bar">
+        <input type="checkbox" id="selectAllEmail"> <label for="selectAllEmail">Select All Email Rows</label>
+        <span id="emailSelectedCount" style="color: #94a3b8; margin-left: 15px;">0 selected</span>
+    </div>
+    <div class="table-wrapper">
+        <table id="emailTable">
+            <thead id="emailThead"></thead>
+            <tbody id="emailTbody"></tbody>
+        </table>
+    </div>
+    <div class="add-row-btn" id="addEmailRowBtn">➕ Add new email row (opens form)</div>
+
+    <!-- ========== CALL SECTION ========= -->
+    <div class="table-toolbar">
+        <div class="table-title">
+            📞 Call Follow-ups
+            <button class="file-btn delete-multi" id="deleteCallMultiBtn" style="margin-left: 15px;">🗑️ Delete Selected</button>
+        </div>
+        <div class="column-manager">
+            <button class="col-btn" id="addCallColBtn">➕ Add column</button>
+            <button class="col-btn delete-mode" id="toggleDeleteCallBtn">🗑️ Delete mode (off)</button>
+        </div>
+    </div>
+    <div class="select-all-bar">
+        <input type="checkbox" id="selectAllCall"> <label for="selectAllCall">Select All Call Rows</label>
+        <span id="callSelectedCount" style="color: #94a3b8; margin-left: 15px;">0 selected</span>
+    </div>
+    <div class="table-wrapper">
+        <table id="callTable">
+            <thead id="callThead"></thead>
+            <tbody id="callTbody"></tbody>
+        </table>
+    </div>
+    <div class="add-row-btn" id="addCallRowBtn">➕ Add new call row (opens form)</div>
+
+    <!-- hidden file input for Excel/CSV upload -->
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display: none;">
+
+    <!-- ========== MODAL FOR EDITING ========= -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Edit Email Follow-up</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-form" id="modalForm">
+                <!-- Form fields will be dynamically generated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MODAL FOR ADDING NEW ROW ========= -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="addModalTitle">Add New Email Follow-up</h2>
+                <button class="modal-close" onclick="closeAddModal()">&times;</button>
+            </div>
+            <div class="modal-form" id="addModalForm">
+                <!-- Form fields will be dynamically generated here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-note">⚡ Aging auto-calculates from dates · Click ✏️ to edit · Checkbox to select multiple</div>
+</div>
+
+<script>
+    (function() {
+        // ----- CONFIGURATION -----
+        const emailHeaders = [
+            "Select", "S.No", "Email Received From", "Client code", "REGION", "Description/ Subject",
+            "Received by", "Email Date", "Email Fwd By", "Email Sent to", "Follow up email sent",
+            "Status", "Ageing (Days)", "Pending action from Client", "Resolution Date",
+            "Last follow-up date", "Remarks", "Query Type", "Platform", "Actions"
+        ];
+
+        const callHeaders = [
+            "Select", "S. No", "Call Received From (Client code)", "REGION", "Description",
+            "Call Received by", "Call Received Date", "Sent email to", "Follow up email sent",
+            "Resolution Date", "Days", "Resolved/Pending", "Remarks", "Actions"
+        ];
+
+        const teamMembers = [
+            { name: "Kavita (You)", email: "kavitamallick@rathi.com", role: "Admin", initial: "K" },
+            { name: "RAHUL RAGHAVAN", email: "rahulraghvan@rathi.com", role: "Admin", initial: "RR" },
+            { name: "Neelam Agarwal", email: "neelamagarwal@rathi.com", role: "", initial: "NA" },
+            { name: "Mohit Mehta", email: "mohitmehta1@rathi.com", role: "", initial: "MM" },
+            { name: "Bhawana Kella", email: "BhawanaKella@rathi.com", role: "", initial: "BK" },
+            { name: "Puran Tak", email: "purantak@rathi.com", role: "", initial: "PT" },
+            { name: "sandeep gahlot", email: "sandeepgahlot@rathi.com", role: "", initial: "SG" },
+            { name: "Harshita Kachhawaha", email: "harshitakachhawaha@rathi.com", role: "", initial: "HK" },
+            { name: "Gajendra Singh", email: "gajendrasingh@rathi.com", role: "", initial: "GS" }
+        ];
+
+        const currentUserName = "Kavita (You)";
+
+        // ----- STATE -----
+        let emailDeleteMode = false;
+        let callDeleteMode = false;
+        let currentEditRow = null;
+        let currentEditTable = null;
+        let currentAddTable = null;
+
+        // ----- RENDER TEAM & ONLINE STATUS -----
+        function renderTeamAndOnline() {
+            const teamContainer = document.getElementById('teamContainer');
+            const onlineBox = document.getElementById('onlineStatusBox');
+            teamContainer.innerHTML = '';
+
+            let onlineCount = 0;
+            teamMembers.forEach(m => {
+                const isYou = (m.name === currentUserName);
+                const div = document.createElement('div');
+                div.className = 'team-member';
+                const dot = isYou ? '<span class="online-dot"></span>' : '<span class="offline-dot"></span>';
+                const roleBadge = m.role ? `<span class="member-role">${m.role}</span>` : '';
+                div.innerHTML = `
+                    <span class="user-avatar">${m.initial}</span>
+                    <span class="member-name">${dot}${m.name}</span>
+                    ${roleBadge}
+                    <span style="font-size:0.7rem; color:#8195b0;">${m.email}</span>
+                `;
+                teamContainer.appendChild(div);
+                if (isYou) onlineCount++;
+            });
+            onlineBox.innerHTML = onlineCount 
+                ? `<span class="online-dot"></span> <strong>You (${currentUserName})</strong> are online · last activity just now · ${teamMembers.length-1} others offline`
+                : `<span class="offline-dot"></span> Everyone offline`;
+        }
+
+        // ========== AGING CALCULATION FUNCTIONS ==========
+        
+        // Parse date string to Date object (handles various formats)
+        function parseDateString(dateStr) {
+            if (!dateStr || dateStr === '') return null;
+            
+            // Check if it's an Excel serial number
+            if (!isNaN(dateStr) && dateStr.toString().indexOf('-') === -1 && dateStr.toString().indexOf('/') === -1) {
+                const excelEpoch = new Date(1899, 11, 31);
+                const msPerDay = 86400000;
+                return new Date(excelEpoch.getTime() + (parseFloat(dateStr) * msPerDay));
+            }
+            
+            // Try standard date parsing
+            const date = new Date(dateStr);
+            if (!isNaN(date.getTime())) {
+                return date;
+            }
+            
+            // Try DD/MM/YYYY format
+            const parts = dateStr.split(/[\/\-]/);
+            if (parts.length === 3) {
+                // Assume DD/MM/YYYY
+                const d = new Date(parts[2], parts[1]-1, parts[0]);
+                if (!isNaN(d.getTime())) return d;
+            }
+            
+            return null;
+        }
+
+        // Calculate aging days
+        function calculateAging(receivedDateStr, status, resolutionDateStr = null) {
+            const receivedDate = parseDateString(receivedDateStr);
+            if (!receivedDate) return '';
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            // If resolved, calculate days until resolution
+            if (status && (status.toLowerCase().includes('resolved') || status.toLowerCase().includes('completed'))) {
+                const resolutionDate = parseDateString(resolutionDateStr);
+                if (resolutionDate) {
+                    resolutionDate.setHours(0, 0, 0, 0);
+                    const diffTime = Math.abs(resolutionDate - receivedDate);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    return diffDays.toString();
+                }
+            }
+            
+            // If still pending, calculate days from received to today
+            receivedDate.setHours(0, 0, 0, 0);
+            const diffTime = Math.abs(today - receivedDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays.toString();
+        }
+
+        // Update aging for all rows in a table
+        function updateAllAging() {
+            // Update email aging
+            document.querySelectorAll('#emailTbody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 14) return;
+                
+                const receivedDate = cells[7]?.innerText; // Email Date (index 7 after Select and S.No)
+                const status = cells[11]?.innerText; // Status (index 11)
+                const resolutionDate = cells[13]?.innerText; // Resolution Date (index 13)
+                
+                const aging = calculateAging(receivedDate, status, resolutionDate);
+                const agingCell = cells[12]; // Ageing (Days) column (index 12)
+                if (agingCell) {
+                    agingCell.innerText = aging;
+                    
+                    // Add color coding based on age
+                    const ageNum = parseInt(aging) || 0;
+                    row.classList.remove('critical-age', 'warning-age');
+                    if (ageNum >= 10) {
+                        row.classList.add('critical-age');
+                    } else if (ageNum >= 5) {
+                        row.classList.add('warning-age');
+                    }
+                }
+            });
+            
+            // Update call aging
+            document.querySelectorAll('#callTbody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 12) return;
+                
+                const receivedDate = cells[6]?.innerText; // Call Received Date (index 6 after Select and S.No)
+                const status = cells[11]?.innerText; // Resolved/Pending (index 11)
+                const resolutionDate = cells[9]?.innerText; // Resolution Date (index 9)
+                
+                const aging = calculateAging(receivedDate, status, resolutionDate);
+                const daysCell = cells[10]; // Days column (index 10)
+                if (daysCell) {
+                    daysCell.innerText = aging;
+                    
+                    // Add color coding
+                    const ageNum = parseInt(aging) || 0;
+                    row.classList.remove('critical-age', 'warning-age');
+                    if (ageNum >= 10) {
+                        row.classList.add('critical-age');
+                    } else if (ageNum >= 5) {
+                        row.classList.add('warning-age');
+                    }
+                }
+            });
+            
+            // Update stats after aging calculation
+            updateStats();
+        }
+
+        // ========== MODAL FUNCTIONS ==========
+        
+        window.openEditModal = function(button, tableType) {
+            const row = button.closest('tr');
+            if (!row) return;
+            
+            currentEditRow = row;
+            currentEditTable = tableType;
+            
+            const headers = tableType === 'email' ? emailHeaders.slice(2, -1) : callHeaders.slice(2, -1);
+            const modalTitle = document.getElementById('modalTitle');
+            modalTitle.textContent = tableType === 'email' ? 'Edit Email Follow-up' : 'Edit Call Follow-up';
+            
+            const modalForm = document.getElementById('modalForm');
+            modalForm.innerHTML = '';
+            
+            const cells = row.querySelectorAll('td');
+            
+            for (let i = 2; i < cells.length - 1; i++) {
+                const header = headers[i-2];
+                const value = cells[i].innerText;
+                
+                const fieldDiv = document.createElement('div');
+                fieldDiv.className = i > 10 ? 'full-width form-field' : 'form-field';
+                
+                const label = document.createElement('label');
+                label.htmlFor = `edit_field_${i}`;
+                label.textContent = header;
+                
+                let input;
+                if (header.includes('Date')) {
+                    input = document.createElement('input');
+                    input.type = 'date';
+                    const parsedDate = parseDateString(value);
+                    if (parsedDate) {
+                        input.value = parsedDate.toISOString().split('T')[0];
+                    }
+                    // Add change event to auto-update aging when date changes
+                    input.addEventListener('change', function() {
+                        // We'll update aging when modal saves
+                    });
+                } else if (header === 'Status' || header === 'Resolved/Pending' || header === 'Platform' || header === 'Query Type') {
+                    input = document.createElement('select');
+                    let options = [];
+                    if (header === 'Status' || header === 'Resolved/Pending') {
+                        options = ['Pending', 'Resolved', 'In Progress', 'On Hold'];
+                    } else if (header === 'Platform') {
+                        options = ['Email', 'Phone', 'Portal', 'In Person'];
+                    } else if (header === 'Query Type') {
+                        options = ['Billing', 'Statements', 'Technical', 'General', 'Other'];
+                    }
+                    options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt;
+                        option.textContent = opt;
+                        if (value === opt) option.selected = true;
+                        input.appendChild(option);
+                    });
+                } else if (header.includes('Description') || header.includes('Remarks')) {
+                    input = document.createElement('textarea');
+                    input.value = value;
+                } else {
+                    input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = value;
+                }
+                
+                input.id = `edit_field_${i}`;
+                input.name = `edit_field_${i}`;
+                
+                fieldDiv.appendChild(label);
+                fieldDiv.appendChild(input);
+                modalForm.appendChild(fieldDiv);
+            }
+            
+            const actionDiv = document.createElement('div');
+            actionDiv.className = 'modal-actions';
+            
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'modal-btn save';
+            saveBtn.textContent = 'Save Changes';
+            saveBtn.onclick = saveModalChanges;
+            
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'modal-btn cancel';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.onclick = closeModal;
+            
+            actionDiv.appendChild(saveBtn);
+            actionDiv.appendChild(cancelBtn);
+            modalForm.appendChild(actionDiv);
+            
+            document.getElementById('editModal').style.display = 'flex';
+        };
+
+        window.saveModalChanges = function() {
+            if (!currentEditRow || !currentEditTable) return;
+            
+            const cells = currentEditRow.querySelectorAll('td');
+            
+            for (let i = 2; i < cells.length - 1; i++) {
+                const input = document.getElementById(`edit_field_${i}`);
+                if (input) {
+                    cells[i].innerText = input.value;
+                }
+            }
+            
+            // Update aging after changes
+            updateAllAging();
+            
+            closeModal();
+        };
+
+        window.openAddModal = function(tableType) {
+            currentAddTable = tableType;
+            
+            const headers = tableType === 'email' ? emailHeaders.slice(2, -1) : callHeaders.slice(2, -1);
+            const modalTitle = document.getElementById('addModalTitle');
+            modalTitle.textContent = tableType === 'email' ? 'Add New Email Follow-up' : 'Add New Call Follow-up';
+            
+            const modalForm = document.getElementById('addModalForm');
+            modalForm.innerHTML = '';
+            
+            headers.forEach((header, index) => {
+                const fieldDiv = document.createElement('div');
+                fieldDiv.className = index > 8 ? 'full-width form-field' : 'form-field';
+                
+                const label = document.createElement('label');
+                label.htmlFor = `add_field_${index}`;
+                label.textContent = header;
+                
+                let input;
+                if (header.includes('Date')) {
+                    input = document.createElement('input');
+                    input.type = 'date';
+                    input.value = new Date().toISOString().split('T')[0];
+                } else if (header === 'Status' || header === 'Resolved/Pending' || header === 'Platform' || header === 'Query Type') {
+                    input = document.createElement('select');
+                    let options = [];
+                    if (header === 'Status' || header === 'Resolved/Pending') {
+                        options = ['Pending', 'Resolved', 'In Progress', 'On Hold'];
+                    } else if (header === 'Platform') {
+                        options = ['Email', 'Phone', 'Portal', 'In Person'];
+                    } else if (header === 'Query Type') {
+                        options = ['Billing', 'Statements', 'Technical', 'General', 'Other'];
+                    }
+                    options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt;
+                        option.textContent = opt;
+                        if (opt === 'Pending') option.selected = true;
+                        input.appendChild(option);
+                    });
+                } else if (header.includes('Description') || header.includes('Remarks')) {
+                    input = document.createElement('textarea');
+                    input.value = '';
+                } else {
+                    input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = '';
+                }
+                
+                input.id = `add_field_${index}`;
+                input.name = `add_field_${index}`;
+                input.placeholder = `Enter ${header}`;
+                
+                fieldDiv.appendChild(label);
+                fieldDiv.appendChild(input);
+                modalForm.appendChild(fieldDiv);
+            });
+            
+            const actionDiv = document.createElement('div');
+            actionDiv.className = 'modal-actions';
+            
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'modal-btn save';
+            saveBtn.textContent = 'Add Row';
+            saveBtn.onclick = saveNewRow;
+            
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'modal-btn cancel';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.onclick = closeAddModal;
+            
+            actionDiv.appendChild(saveBtn);
+            actionDiv.appendChild(cancelBtn);
+            modalForm.appendChild(actionDiv);
+            
+            document.getElementById('addModal').style.display = 'flex';
+        };
+
+        window.saveNewRow = function() {
+            if (!currentAddTable) return;
+            
+            const tableType = currentAddTable;
+            const headers = tableType === 'email' ? emailHeaders.slice(2, -1) : callHeaders.slice(2, -1);
+            const tbody = tableType === 'email' ? document.getElementById('emailTbody') : document.getElementById('callTbody');
+            
+            const newRow = document.createElement('tr');
+            
+            // Select checkbox
+            const selectTd = document.createElement('td');
+            selectTd.className = 'checkbox-cell';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = `${tableType}-row-select`;
+            selectTd.appendChild(checkbox);
+            newRow.appendChild(selectTd);
+            
+            // S.No
+            const snoTd = document.createElement('td');
+            snoTd.textContent = (tbody.children.length + 1).toString();
+            newRow.appendChild(snoTd);
+            
+            // Data fields
+            const fieldValues = [];
+            for (let i = 0; i < headers.length; i++) {
+                const input = document.getElementById(`add_field_${i}`);
+                const td = document.createElement('td');
+                const value = input ? input.value : '';
+                td.textContent = value;
+                fieldValues.push(value);
+                newRow.appendChild(td);
+            }
+            
+            // Actions
+            newRow.appendChild(createActionCell(tableType));
+            
+            tbody.appendChild(newRow);
+            
+            // Update aging for the new row
+            updateAllAging();
+            
+            renumberRows(tableType);
+            updateStats();
+            closeAddModal();
+        };
+
+        window.closeModal = function() {
+            document.getElementById('editModal').style.display = 'none';
+            currentEditRow = null;
+            currentEditTable = null;
+        };
+
+        window.closeAddModal = function() {
+            document.getElementById('addModal').style.display = 'none';
+            currentAddTable = null;
+        };
+
+        window.onclick = function(event) {
+            const editModal = document.getElementById('editModal');
+            const addModal = document.getElementById('addModal');
+            if (event.target === editModal) closeModal();
+            if (event.target === addModal) closeAddModal();
+        };
+
+        // ========== ROW MANAGEMENT ==========
+        
+        function createActionCell(tableType) {
+            const td = document.createElement('td');
+            td.className = 'actions-cell';
+            
+            const editBtn = document.createElement('button');
+            editBtn.className = 'icon-btn';
+            editBtn.title = 'Edit row (opens form)';
+            editBtn.innerHTML = '✏️';
+            editBtn.onclick = (e) => { 
+                e.stopPropagation(); 
+                openEditModal(e.target, tableType); 
+            };
+            
+            const delBtn = document.createElement('button');
+            delBtn.className = 'icon-btn danger';
+            delBtn.title = 'Delete row';
+            delBtn.innerHTML = '🗑️';
+            delBtn.onclick = (e) => { e.stopPropagation(); deleteSingleRow(e, tableType); };
+            
+            td.appendChild(editBtn);
+            td.appendChild(delBtn);
+            return td;
+        }
+
+        window.deleteSingleRow = function(event, tableType) {
+            const row = event.target.closest('tr');
+            if (!row) return;
+            if (confirm('Delete this row?')) {
+                row.remove();
+                renumberRows(tableType);
+                updateAllAging();
+                updateSelectionCounts();
+            }
+        };
+
+        window.deleteSelectedRows = function(tableType) {
+            const checkboxes = document.querySelectorAll(`.${tableType}-row-select:checked`);
+            if (checkboxes.length === 0) {
+                alert('No rows selected');
+                return;
+            }
+            
+            if (confirm(`Delete ${checkboxes.length} selected row(s)?`)) {
+                checkboxes.forEach(cb => {
+                    const row = cb.closest('tr');
+                    if (row) row.remove();
+                });
+                renumberRows(tableType);
+                updateAllAging();
+                updateSelectionCounts();
+                
+                if (tableType === 'email') {
+                    document.getElementById('selectAllEmail').checked = false;
+                } else {
+                    document.getElementById('selectAllCall').checked = false;
+                }
+            }
+        };
+
+        function renumberRows(tableType) {
+            const tbody = tableType === 'email' ? document.getElementById('emailTbody') : document.getElementById('callTbody');
+            Array.from(tbody.children).forEach((tr, idx) => {
+                const snoTd = tr.querySelector('td:nth-child(2)');
+                if (snoTd) snoTd.textContent = (idx + 1).toString();
+            });
+        }
+
+        function filterEmptyRows(data) {
+            return data.filter(row => {
+                return row.some(cell => cell && cell.toString().trim() !== '');
+            });
+        }
+
+        // ========== GENERATE ROWS ==========
+        
+        function generateEmailRows(dataRows = null) {
+            const tbody = document.getElementById('emailTbody');
+            tbody.innerHTML = '';
+            
+            const rows = dataRows ? filterEmptyRows(dataRows) : [
+                ['clientA@example.com', 'C001', 'North', 'Issue with login', 'Kavita', '2026-02-15', 'Rahul', 'support@bank.com', 'sent', 'Pending', '', 'Client', '2026-02-18', '2026-02-16', 'Waiting', 'Billing', 'Email'],
+                ['clientB@example.com', 'C002', 'South', 'Statement not received', 'Neelam', '2026-02-10', 'Kavita', 'accounts@bank.com', 'sent', 'Resolved', '', 'Done', '2026-02-14', '2026-02-12', 'Closed', 'Statements', 'Email'],
+                ['clientC@example.com', 'C003', 'East', 'Payment issue', 'Rahul', '2026-02-01', 'Neelam', 'payments@bank.com', 'sent', 'In Progress', '', 'Client', '', '2026-02-02', 'Following up', 'Payments', 'Email']
+            ];
+            
+            rows.forEach((rowData, idx) => {
+                const tr = document.createElement('tr');
+                
+                // Select checkbox
+                const selectTd = document.createElement('td');
+                selectTd.className = 'checkbox-cell';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'email-row-select';
+                checkbox.onchange = updateSelectionCounts;
+                selectTd.appendChild(checkbox);
+                tr.appendChild(selectTd);
+                
+                // S.No
+                const snoTd = document.createElement('td');
+                snoTd.textContent = (idx + 1).toString();
+                tr.appendChild(snoTd);
+                
+                // Data cells
+                for (let i = 0; i < rowData.length; i++) {
+                    const td = document.createElement('td');
+                    td.textContent = rowData[i] || '';
+                    tr.appendChild(td);
+                }
+                
+                // Actions
+                tr.appendChild(createActionCell('email'));
+                
+                tbody.appendChild(tr);
+            });
+            
+            // Calculate aging for all rows
+            updateAllAging();
+            updateSelectionCounts();
+        }
+
+        function generateCallRows(dataRows = null) {
+            const tbody = document.getElementById('callTbody');
+            tbody.innerHTML = '';
+            
+            const rows = dataRows ? filterEmptyRows(dataRows) : [
+                ['C001', 'North', 'Call about missing email', 'Kavita', '2026-02-14', 'client@example.com', 'sent', '2026-02-16', '2', 'Resolved', 'Completed'],
+                ['C002', 'South', 'Follow-up on statement', 'Rahul', '2026-02-05', 'clientB@example.com', 'sent', '2026-02-07', '2', 'Resolved', 'Completed'],
+                ['C003', 'East', 'Technical support call', 'Neelam', '2026-02-10', 'clientC@example.com', 'sent', '', '5', 'Pending', 'Waiting for callback']
+            ];
+            
+            rows.forEach((rowData, idx) => {
+                const tr = document.createElement('tr');
+                
+                // Select checkbox
+                const selectTd = document.createElement('td');
+                selectTd.className = 'checkbox-cell';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'call-row-select';
+                checkbox.onchange = updateSelectionCounts;
+                selectTd.appendChild(checkbox);
+                tr.appendChild(selectTd);
+                
+                // S.No
+                const snoTd = document.createElement('td');
+                snoTd.textContent = (idx + 1).toString();
+                tr.appendChild(snoTd);
+                
+                // Data cells
+                for (let i = 0; i < rowData.length; i++) {
+                    const td = document.createElement('td');
+                    td.textContent = rowData[i] || '';
+                    tr.appendChild(td);
+                }
+                
+                // Actions
+                tr.appendChild(createActionCell('call'));
+                
+                tbody.appendChild(tr);
+            });
+            
+            updateAllAging();
+            updateSelectionCounts();
+        }
+
+        // ========== RENDER TABLES ==========
+        
+        function renderEmailTable() {
+            const thead = document.getElementById('emailThead');
+            const tr = document.createElement('tr');
+            
+            emailHeaders.forEach((h, idx) => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                
+                if (idx !== 0 && idx !== 1 && idx !== emailHeaders.length-1) {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-col-btn';
+                    delBtn.innerHTML = '✕';
+                    delBtn.onclick = function(e) {
+                        e.stopPropagation();
+                        if (!emailDeleteMode) { alert('Enable delete mode first'); return; }
+                        deleteColumn('email', idx);
+                    };
+                    th.appendChild(delBtn);
+                }
+                tr.appendChild(th);
+            });
+            
+            thead.innerHTML = '';
+            thead.appendChild(tr);
+            generateEmailRows();
+        }
+
+        function renderCallTable() {
+            const thead = document.getElementById('callThead');
+            const tr = document.createElement('tr');
+            
+            callHeaders.forEach((h, idx) => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                
+                if (idx !== 0 && idx !== 1 && idx !== callHeaders.length-1) {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-col-btn';
+                    delBtn.innerHTML = '✕';
+                    delBtn.onclick = function(e) {
+                        e.stopPropagation();
+                        if (!callDeleteMode) { alert('Enable delete mode first'); return; }
+                        deleteColumn('call', idx);
+                    };
+                    th.appendChild(delBtn);
+                }
+                tr.appendChild(th);
+            });
+            
+            thead.innerHTML = '';
+            thead.appendChild(tr);
+            generateCallRows();
+        }
+
+        // ========== COLUMN MANAGEMENT ==========
+        
+        function deleteColumn(tableType, colIndex) {
+            if (tableType === 'email') {
+                if (colIndex <= 1 || colIndex >= emailHeaders.length-1) return alert("Cannot delete Select, S.No, or Actions");
+                emailHeaders.splice(colIndex, 1);
+                renderEmailTable();
+                emailDeleteMode = false;
+                document.getElementById('toggleDeleteEmailBtn').innerHTML = '🗑️ Delete mode (off)';
+            } else {
+                if (colIndex <= 1 || colIndex >= callHeaders.length-1) return alert("Cannot delete Select, S.No, or Actions");
+                callHeaders.splice(colIndex, 1);
+                renderCallTable();
+                callDeleteMode = false;
+                document.getElementById('toggleDeleteCallBtn').innerHTML = '🗑️ Delete mode (off)';
+            }
+        }
+
+        function addColumn(tableType) {
+            const colName = prompt("Enter new column name:");
+            if (!colName) return;
+            if (tableType === 'email') {
+                emailHeaders.splice(emailHeaders.length-1, 0, colName);
+                renderEmailTable();
+            } else {
+                callHeaders.splice(callHeaders.length-1, 0, colName);
+                renderCallTable();
+            }
+        }
+
+        // ========== STATS UPDATE ==========
+        
+        function updateStats() {
+            const emailRows = document.getElementById('emailTbody').children.length;
+            const callRows = document.getElementById('callTbody').children.length;
+            document.getElementById('statEmail').innerText = emailRows;
+            document.getElementById('statCall').innerText = callRows;
+            
+            let emailPending = 0, emailResolved = 0, emailCritical = 0, emailTotalDays = 0, emailCountWithAge = 0;
+            document.querySelectorAll('#emailTbody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const statusCell = cells[11];
+                const ageCell = cells[12];
+                
+                if (statusCell) {
+                    const status = statusCell.innerText.toLowerCase();
+                    if (status.includes('pending') || status.includes('progress') || status.includes('hold')) {
+                        emailPending++;
+                    } else if (status.includes('resolved')) {
+                        emailResolved++;
+                    }
+                }
+                
+                if (ageCell) {
+                    const age = parseInt(ageCell.innerText) || 0;
+                    if (age > 0) {
+                        emailTotalDays += age;
+                        emailCountWithAge++;
+                    }
+                    if (age >= 5) emailCritical++;
+                }
+            });
+            
+            let callPending = 0, callResolved = 0, callCritical = 0, callTotalDays = 0, callCountWithAge = 0;
+            document.querySelectorAll('#callTbody tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const statusCell = cells[11];
+                const daysCell = cells[10];
+                
+                if (statusCell) {
+                    const status = statusCell.innerText.toLowerCase();
+                    if (status.includes('pending') || status.includes('progress')) {
+                        callPending++;
+                    } else if (status.includes('resolved')) {
+                        callResolved++;
+                    }
+                }
+                
+                if (daysCell) {
+                    const days = parseInt(daysCell.innerText) || 0;
+                    if (days > 0) {
+                        callTotalDays += days;
+                        callCountWithAge++;
+                    }
+                    if (days >= 5) callCritical++;
+                }
+            });
+            
+            document.getElementById('statPending').innerText = emailPending + callPending;
+            document.getElementById('statResolved').innerText = emailResolved + callResolved;
+            document.getElementById('statCritical').innerText = emailCritical + callCritical;
+            
+            const totalDays = emailTotalDays + callTotalDays;
+            const totalCount = emailCountWithAge + callCountWithAge;
+            const avgDays = totalCount > 0 ? (totalDays / totalCount).toFixed(1) : '0';
+            document.getElementById('statAvg').innerText = avgDays;
+        }
+
+        // ========== SELECTION FUNCTIONS ==========
+        
+        function updateSelectionCounts() {
+            const emailSelected = document.querySelectorAll('.email-row-select:checked').length;
+            const callSelected = document.querySelectorAll('.call-row-select:checked').length;
+            
+            document.getElementById('emailSelectedCount').textContent = `${emailSelected} selected`;
+            document.getElementById('callSelectedCount').textContent = `${callSelected} selected`;
+        }
+
+        function setupSelectAll() {
+            document.getElementById('selectAllEmail').addEventListener('change', function(e) {
+                document.querySelectorAll('.email-row-select').forEach(cb => cb.checked = e.target.checked);
+                updateSelectionCounts();
+            });
+            
+            document.getElementById('selectAllCall').addEventListener('change', function(e) {
+                document.querySelectorAll('.call-row-select').forEach(cb => cb.checked = e.target.checked);
+                updateSelectionCounts();
+            });
+        }
+
+        // ========== EXCEL IMPORT/EXPORT ==========
+        
+        function downloadExcel(tableType) {
+            let headers, tbodyId, filename;
+            if (tableType === 'email') {
+                headers = emailHeaders.filter(h => h !== 'Select' && h !== 'Actions');
+                tbodyId = 'emailTbody';
+                filename = 'email_followups.xlsx';
+            } else {
+                headers = callHeaders.filter(h => h !== 'Select' && h !== 'Actions');
+                tbodyId = 'callTbody';
+                filename = 'call_followups.xlsx';
+            }
+            
+            const data = [headers];
+            const tbody = document.getElementById(tbodyId);
+            
+            Array.from(tbody.children).forEach(tr => {
+                const cells = tr.querySelectorAll('td');
+                const rowData = [];
+                for (let i = 1; i < cells.length - 1; i++) {
+                    rowData.push(cells[i].innerText);
+                }
+                data.push(rowData);
+            });
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+            XLSX.writeFile(wb, filename);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                let data = [];
+                const fileExt = file.name.split('.').pop().toLowerCase();
+                
+                if (fileExt === 'csv') {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim() !== '');
+                    data = lines.map(line => 
+                        line.split(',').map(s => s.replace(/^"|"$/g, '').replace(/""/g, '"'))
+                    );
+                } else {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                }
+                
+                if (data.length < 1) return;
+                
+                const dataRows = data.slice(1).filter(row => 
+                    row.some(cell => cell && cell.toString().trim() !== '')
+                );
+                
+                const headerCount = data[0].length;
+                if (headerCount >= 15) {
+                    generateEmailRows(dataRows);
+                } else if (headerCount >= 10) {
+                    generateCallRows(dataRows);
+                } else {
+                    alert('Could not detect table type. Please ensure file matches email or call structure.');
+                }
+            };
+            
+            if (file.name.endsWith('.csv')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsBinaryString(file);
+            }
+            
+            event.target.value = '';
+        }
+
+        // ========== EVENT LISTENERS ==========
+        
+        document.getElementById('addEmailColBtn').addEventListener('click', ()=> addColumn('email'));
+        document.getElementById('addCallColBtn').addEventListener('click', ()=> addColumn('call'));
+
+        document.getElementById('toggleDeleteEmailBtn').addEventListener('click', function() {
+            emailDeleteMode = !emailDeleteMode;
+            this.innerHTML = emailDeleteMode ? '🗑️ Delete mode (ON)' : '🗑️ Delete mode (off)';
+        });
+        
+        document.getElementById('toggleDeleteCallBtn').addEventListener('click', function() {
+            callDeleteMode = !callDeleteMode;
+            this.innerHTML = callDeleteMode ? '🗑️ Delete mode (ON)' : '🗑️ Delete mode (off)';
+        });
+
+        document.getElementById('addEmailRowBtn').addEventListener('click', ()=> openAddModal('email'));
+        document.getElementById('addCallRowBtn').addEventListener('click', ()=> openAddModal('call'));
+
+        document.getElementById('deleteEmailMultiBtn').addEventListener('click', ()=> deleteSelectedRows('email'));
+        document.getElementById('deleteCallMultiBtn').addEventListener('click', ()=> deleteSelectedRows('call'));
+
+        document.getElementById('downloadEmailBtn').addEventListener('click', ()=> downloadExcel('email'));
+        document.getElementById('downloadCallBtn').addEventListener('click', ()=> downloadExcel('call'));
+
+        document.getElementById('uploadBtn').addEventListener('click', ()=> document.getElementById('fileInput').click());
+        document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+
+        // Auto-refresh aging every hour (optional)
+        setInterval(updateAllAging, 3600000); // Update every hour
+
+        // ========== INITIAL RENDER ==========
+        renderTeamAndOnline();
+        renderEmailTable();
+        renderCallTable();
+        setupSelectAll();
+    })();
+</script>
+</body>
+</html>
